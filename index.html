@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Тренажер захисту МКР — 220 питань ІПЗ</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181c23;
+      --card: #1d222b;
+      --border: #2a313d;
+      --text: #f3f5f8;
+      --muted: #9aa4b2;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    body.light {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --card: #ffffff;
+      --border: #d8dee6;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #0284c7;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    .app { display: flex; flex-direction: column; height: 100dvh; max-width: 780px; margin: 0 auto; overflow: hidden; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 10px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; flex-shrink: 0;
+    }
+    .title { font-weight: 700; font-size: 15px; color: var(--accent); white-space: nowrap; }
+    .controls { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      background: transparent; border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center;
+    }
+    .btn.active { border-color: var(--accent); color: var(--accent); }
+    .filters {
+      display: flex; gap: 6px; overflow-x: auto; padding: 8px 14px;
+      background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0;
+      -webkit-overflow-scrolling: touch; touch-action: pan-x;
+    }
+    .chip {
+      white-space: nowrap; padding: 5px 10px; border-radius: 999px; font-size: 12px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #08121a; border-color: var(--accent); font-weight: 700; }
+    .search-wrap {
+      padding: 8px 14px 0; flex-shrink: 0;
+    }
+    .search-input {
+      width: 100%; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 14px; outline: none;
+    }
+    .card-wrap {
+      flex: 1 1 auto; min-height: 0; display: block;
+      padding: 12px 14px 28px; overflow-y: auto;
+      -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: flex-start;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; cursor: pointer; min-height: 220px;
+    }
+    .meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--muted); margin-bottom: 14px;
+    }
+    .cat-tag { color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .question {
+      font-size: 21px; font-weight: 700; line-height: 1.38; margin-bottom: 16px;
+    }
+    .tap-hint {
+      font-size: 13px; color: var(--muted); text-align: center;
+      padding: 10px; border: 1px dashed var(--border); border-radius: 10px;
+    }
+    .answer {
+      display: none; font-size: 18px; line-height: 1.5;
+      padding-top: 14px; border-top: 1px solid var(--border); color: var(--text);
+    }
+    .card.flipped .tap-hint { display: none; }
+    .card.flipped .answer { display: block; }
+    .bottom {
+      display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
+      padding: 10px 14px 14px; background: var(--surface); border-top: 1px solid var(--border);
+    }
+    .rate-row, .nav-row { display: flex; gap: 8px; }
+    .rate-btn {
+      flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      font-size: 14px; font-weight: 700; cursor: pointer; background: var(--bg); color: var(--text);
+    }
+    .rate-btn.know { border-color: var(--ok); color: var(--ok); }
+    .rate-btn.repeat { border-color: var(--warn); color: var(--warn); }
+    .nav-btn {
+      flex: 1; padding: 11px; border-radius: 10px; border: 1px solid var(--border);
+      font-size: 16px; font-weight: 700; cursor: pointer; background: var(--bg); color: var(--text);
+    }
+    .stats { text-align: center; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="title">220 питань ІПЗ</div>
+      <div class="controls">
+        <a href="teleprompter.html" class="btn">← Суфлер</a>
+        <button id="shuffleBtn" class="btn">Мікс</button>
+        <button id="onlyRepeatBtn" class="btn">Повторити</button>
+        <button id="themeBtn" class="btn">☀</button>
+      </div>
+    </div>
+
+    <div id="filters" class="filters"></div>
+    <div class="search-wrap">
+      <input id="searchInput" class="search-input" type="search" placeholder="Пошук по слову (PCA, NestJS, PostgreSQL, JSONB, JWT, WebGL, ResNet, 2-Manifold)..." />
+    </div>
+
+    <div id="cardWrap" class="card-wrap">
+      <div id="card" class="card">
+        <div class="meta">
+          <span id="catTag" class="cat-tag"></span>
+          <span id="counter">1 / 220</span>
+        </div>
+        <div id="question" class="question"></div>
+        <div class="tap-hint">Натисни на картку, щоб побачити відповідь</div>
+        <div id="answer" class="answer"></div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="rate-row">
+        <button id="repeatBtn" class="rate-btn repeat">↺ Повторити ще</button>
+        <button id="knowBtn" class="rate-btn know">✓ Знаю впевнено</button>
+      </div>
+      <div class="nav-row">
+        <button id="prevBtn" class="nav-btn">← Назад</button>
+        <button id="nextBtn" class="nav-btn">Далі →</button>
+      </div>
+      <div id="stats" class="stats"></div>
+    </div>
+  </div>
+
+  <script src="cards_data.js"></script>
+  <script>
+    const CARDS = Array.isArray(window.CARDS) ? window.CARDS : [];
+
+    const CATS = ["Усі", ...Array.from(new Set(CARDS.map(c => c.cat)))];
+    let activeCat = "Усі";
+    let onlyRepeat = false;
+    let searchQuery = "";
+    let order = [...CARDS];
+    let idx = 0;
+
+    const statusMap = JSON.parse(localStorage.getItem("mkr_cards_status") || "{}"); // id -> "know" | "repeat"
+
+    const filtersEl = document.getElementById("filters");
+    const cardWrapEl = document.getElementById("cardWrap");
+    const cardEl = document.getElementById("card");
+    const catTag = document.getElementById("catTag");
+    const counterEl = document.getElementById("counter");
+    const qEl = document.getElementById("question");
+    const aEl = document.getElementById("answer");
+    const statsEl = document.getElementById("stats");
+    const searchInput = document.getElementById("searchInput");
+
+    function getFiltered() {
+      return order.filter(c => {
+        if (activeCat !== "Усі" && c.cat !== activeCat) return false;
+        if (onlyRepeat && statusMap[c.id] !== "repeat") return false;
+        if (searchQuery) {
+          const hay = (c.q + " " + c.a + " " + c.cat).toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderFilters() {
+      filtersEl.innerHTML = "";
+      CATS.forEach(cat => {
+        const cnt = cat === "Усі" ? CARDS.length : CARDS.filter(c => c.cat === cat).length;
+        const b = document.createElement("button");
+        b.className = "chip" + (cat === activeCat ? " active" : "");
+        b.textContent = `${cat} (${cnt})`;
+        b.onclick = () => { activeCat = cat; idx = 0; renderFilters(); render(); };
+        filtersEl.appendChild(b);
+      });
+    }
+
+    function render() {
+      const list = getFiltered();
+      cardEl.classList.remove("flipped");
+      const knowCnt = Object.values(statusMap).filter(v => v === "know").length;
+      const repCnt = Object.values(statusMap).filter(v => v === "repeat").length;
+      statsEl.textContent = `Впевнено: ${knowCnt}/${CARDS.length}  •  На повторення: ${repCnt}`;
+
+      if (!list.length) {
+        catTag.textContent = "Порожньо";
+        counterEl.textContent = "0 / 0";
+        qEl.textContent = "Немає питань за цим фільтром.";
+        aEl.textContent = `Скинь фільтр або пошук, щоб повернутися до всіх ${CARDS.length} питань.`;
+        return;
+      }
+      if (idx >= list.length) idx = 0;
+      if (idx < 0) idx = list.length - 1;
+      const c = list[idx];
+      catTag.textContent = `#${c.id} • ${c.cat}`;
+      counterEl.textContent = `${idx + 1} / ${list.length}`;
+      qEl.textContent = c.q;
+      aEl.textContent = c.a;
+      if (cardWrapEl) cardWrapEl.scrollTop = 0;
+    }
+
+    cardEl.onclick = () => cardEl.classList.toggle("flipped");
+
+    document.getElementById("prevBtn").onclick = () => { idx--; render(); };
+    document.getElementById("nextBtn").onclick = () => { idx++; render(); };
+
+    document.getElementById("knowBtn").onclick = () => {
+      const list = getFiltered();
+      if (!list.length) return;
+      statusMap[list[idx].id] = "know";
+      localStorage.setItem("mkr_cards_status", JSON.stringify(statusMap));
+      idx++;
+      render();
+    };
+    document.getElementById("repeatBtn").onclick = () => {
+      const list = getFiltered();
+      if (!list.length) return;
+      statusMap[list[idx].id] = "repeat";
+      localStorage.setItem("mkr_cards_status", JSON.stringify(statusMap));
+      idx++;
+      render();
+    };
+
+    document.getElementById("shuffleBtn").onclick = () => {
+      order = [...CARDS].sort(() => Math.random() - 0.5);
+      idx = 0;
+      render();
+    };
+
+    const onlyRepeatBtn = document.getElementById("onlyRepeatBtn");
+    onlyRepeatBtn.onclick = () => {
+      onlyRepeat = !onlyRepeat;
+      onlyRepeatBtn.classList.toggle("active", onlyRepeat);
+      idx = 0;
+      render();
+    };
+
+    document.getElementById("themeBtn").onclick = () => document.body.classList.toggle("light");
+
+    searchInput.addEventListener("input", e => {
+      searchQuery = e.target.value.trim().toLowerCase();
+      idx = 0;
+      render();
+    });
+
+    renderFilters();
+    render();
+  </script>
+</body>
+</html>

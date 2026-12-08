@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Телесуфлер — Захист МКР</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181c23;
+      --border: #2a313d;
+      --text: #f3f5f8;
+      --muted: #9aa4b2;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --font-size: 26px;
+    }
+    body.light {
+      --bg: #ffffff;
+      --surface: #f4f6f8;
+      --border: #dde2e8;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #0284c7;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      overflow: hidden;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .left-group, .right-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .slide-badge {
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .sync-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+      display: inline-block;
+    }
+    .sync-dot.live { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .sync-dot.edit { background: var(--warn); }
+    .timer-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .timer-btn.warn { color: var(--warn); border-color: var(--warn); }
+    .timer-btn.danger { color: var(--danger); border-color: var(--danger); }
+    .icon-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .slide-title {
+      padding: 10px 18px 4px;
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .script-area {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 18px 28px;
+      font-size: var(--font-size);
+      line-height: 1.48;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+    }
+    .script-area p {
+      margin: 0 0 14px 0;
+    }
+    .script-area ul {
+      margin: 0;
+      padding-left: 22px;
+    }
+    .script-area li {
+      margin-bottom: 12px;
+    }
+    .bottombar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 64px;
+    }
+    .next-hint {
+      flex: 1;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="left-group">
+        <span id="syncDot" class="sync-dot" title="Статус PowerPoint"></span>
+        <span id="slideBadge" class="slide-badge">Слайд 1 / 40</span>
+      </div>
+      <div class="right-group">
+        <a href="index.html" class="icon-btn" style="text-decoration:none;border-color:var(--accent);color:var(--accent);" title="200 флеш-карток ІПЗ">Картки</a>
+        <button id="timerBtn" class="timer-btn" title="Натисни для старту/паузи, довгий тап — скинути">00:00</button>
+        <button id="autoBtn" class="icon-btn active" title="Авто-синхронізація з PowerPoint">Авто</button>
+        <button id="fontMinus" class="icon-btn">A-</button>
+        <button id="fontPlus" class="icon-btn">A+</button>
+        <button id="themeBtn" class="icon-btn">☀</button>
+      </div>
+    </div>
+
+    <div id="slideTitle" class="slide-title"></div>
+    <div id="scriptArea" class="script-area"></div>
+
+    <div class="bottombar">
+      <button id="prevBtn" class="nav-btn">←</button>
+      <div id="nextHint" class="next-hint"></div>
+      <button id="nextBtn" class="nav-btn">→</button>
+    </div>
+  </div>
+
+  <script>
+    const SLIDES = [
+      { title: "Титульний слайд", text: "Доброго дня, шановний пане голово та члени екзаменаційної комісії! Представляю магістерську кваліфікаційну роботу на тему: «Розробка методу та програмних засобів генерації персоналізованих 3D-моделей біонічних протезів на основі машинного навчання»." },
+      { title: "Актуальність теми", text: "Сьогодні питання протезування дуже гостро стоїть в Україні. Традиційно гільзи виготовляють вручну за гіпсовими зліпками. Такі гільзи часто не враховують кісткові виступи, натирають шкіру й викликають біль, через що пацієнт не може носити протез. Тому актуальною є розробка програми, яка автоматично підлаштовує модель під кожного пацієнта." },
+      { title: "Мета, об’єкт і предмет", text: "Метою роботи є підвищення точності посадки та зниження пікового тиску гільзи на м’які тканини шляхом розробки методів обробки 3D-сканів, нейромережевої оптимізації B-сплайнових поверхонь і створення вебсистеми 3D Adapt Neiro Limb Studio. Об’єкт — процес автоматизованого 3D-моделювання біонічних протезів, предмет — методи й програмні засоби проєктування." },
+      { title: "Задачі дослідження", text: "Перед вами вісім задач дослідження: від аналізу аналогів, удосконалення трьох методів і розробки моделі машинного навчання — до проєктування архітектури, тестування, 3D-друку та економічного обґрунтування." },
+      { title: "Наукова новизна", text: "Наукова новизна полягає в подальшому розвитку трьох методів — просторової нормалізації 3D-скану, B-сплайнової генерації гільзи та кінематичного синтезу кисті — а також у розробці 26-шарової моделі машинного навчання ResNet-LSTM і методу нейромережевої оптимізації геометрії гільзи." },
+      { title: "Практична цінність", text: "Практична цінність — це готовий вебзастосунок повного автоматизованого циклу: від завантаження 3D-скану руки до експорту готової до 3D-друку STL-моделі." },
+      { title: "Порівняльний аналіз аналогів", text: "Порівняння показало, що існуючі комерційні аналоги є закритими й дорогими, працюють лише на комп’ютері, не мають швидкого ML-прогнозу тиску й не завжди дають чистий STL для друку без ручної доробки." },
+      { title: "Огляд інтерфейсів аналогів", text: "На цьому слайді показані робочі інтерфейси комерційних аналогів — Canfit, Rodin4D та Biosculptor." },
+      { title: "Використані технології", text: "Для реалізації обрано сучасний вебстек: клієнт на Angular 22 і TypeScript із 3D-візуалізацією на Three.js та WebGL 2.0, сервер на Node.js і NestJS, базу даних PostgreSQL 16, середовище ONNX Runtime для нейромережі та Docker для розгортання." },
+      { title: "Архітектура системи", text: "Архітектура побудована за клієнт-серверним принципом із чіткою взаємодією через REST API між інтерфейсом, шаром бізнес-логіки й обчислень, базою даних і файловим сховищем." },
+      { title: "Метод 1: Нормалізація 3D-скану", text: "Перший метод — просторова нормалізація та сегментація 3D-скану. Спочатку завантажується 3D-скан кукси, далі він автоматично вирівнюється по осях X, Y, Z за методом головних компонент PCA, прибираються шуми через воксельну фільтрацію (вокселі — це дрібні кубики, які відсікають зайві точки без втрати форми), і формуються поперечні зрізи для контролю обхватів." },
+      { title: "Послідовність методу 1", text: "Тут наведено послідовність виконання та блок-схему алгоритму першого методу." },
+      { title: "Метод 2: B-сплайнова генерація", text: "Другий метод — B-сплайнова генерація поверхні гільзи. Замість грубої сітки з плоских трикутників накладається гладка B-сплайнова поверхня за алгоритмом де Бора – Кокса. Над кістковими виступами додається локальне потовщення для розвантаження шкіри, знизу формується кріплення під адаптер 50 мм, і створюється двошарова гільза: м’яка внутрішня чаша з TPU та міцний зовнішній корпус." },
+      { title: "Послідовність методу 2", text: "На слайді показано послідовність побудови контрольної сітки та формування двошарової оболонки." },
+      { title: "Діаграма класів генерації та ML", text: "Тут наведено діаграму класів, яка об’єднує сім основних класів модулів генерації гільзи та нейромережевої оптимізації." },
+      { title: "Метод 3: Нейромережева оптимізація", text: "Третій метод — нейромережева оптимізація геометрії гільзи. Дані по 16 зонах кукси передаються на навчену модель, яка прогнозує тиск на шкіру. Якщо в перевантажених зонах тиск перевищує 60 кПа, алгоритм автоматично потовщує стінку й повторює перевірку, поки всі 16 зон не увійдуть у норму." },
+      { title: "Архітектура моделі ResNet-LSTM", text: "Перед вами 26-шарова модель ResNet-LSTM, навчена на 1 200 розрахунках контактного тиску у FEBio. На вхід подаються параметри 3D-скану, анатомічні орієнтири, базова товщина стінки й зовнішнє навантаження. Згорткові та залишкові блоки ResNet виділяють ознаки форми, два шари LSTM враховують сусідні зони, механізм уваги фокусується на кісткових виступах, а вихідний шар видає прогноз тиску." },
+      { title: "Динаміка навчання", text: "Графіки підтверджують стабільне зменшення похибки під час навчання та високу точність прогнозів порівняно з еталонними розрахунками." },
+      { title: "До і після роботи ResNet-LSTM", text: "Результат оптимізації: до роботи моделі базова гільза мала перевантаження в 11 із 16 зон із піковим тиском 83,7 кПа; після оптимізації тиск знизився на 32,3 % — до 56,7 кПа, перевантажених зон немає, а розрахунок зайняв 42,9 мілісекунди." },
+      { title: "Метод 4: Кінематика та компонування", text: "Четвертий метод — кінематичний синтез і модульне компонування протеза. Підбирається розмір кисті під долоню пацієнта, перевіряються шість основних хватів пальців за матрицями Денавіта – Хартенберга без перетинів, кисть стикується з гільзою через адаптер 50 мм, і перед експортом у STL перевіряється замкненість моделі." },
+      { title: "Діаграма прецедентів", text: "Діаграма прецедентів показує взаємодію трьох ролей: протезиста, інженера-конструктора та адміністратора." },
+      { title: "Діаграма станів", text: "Діаграма станів описує повний цикл обробки запиту — від ініціалізації та валідації до нормалізації, генерації, оптимізації, компонування й збереження результату." },
+      { title: "База даних PostgreSQL 16", text: "База даних PostgreSQL 16 складається з 10 таблиць, які зберігають користувачів, пацієнтів, 3D-скани, параметри гільз, результати симуляцій тиску та експортовані файли." },
+      { title: "Розгортання та структура Angular", text: "На слайді показано діаграму розгортання клієнт-серверної системи та модульну структуру клієнтського застосунку." },
+      { title: "Діаграми класів методів 1 і 2", text: "Тут наведено діаграми класів модулів просторової нормалізації та B-сплайнової генерації гільзи." },
+      { title: "Діаграми класів обробки, кінематики та експорту", text: "Тут показано класи обробки сканів, кінематичного синтезу кисті та експорту STL." },
+      { title: "Функціонально-структурна схема", text: "Функціонально-структурна схема узагальнює всі модулі застосунку та зв’язки між ними." },
+      { title: "Програмний інтерфейс REST API", text: "Програмний інтерфейс REST API забезпечує захищений обмін даними між клієнтом і сервером." },
+      { title: "Тестування та швидкодія", text: "Усі модульні, інтеграційні та функціональні тести пройдено успішно, а швидкодія дозволяє працювати в реальному часі." },
+      { title: "Перевірка STL у Bambu Studio", text: "Експортовану модель перевірено у слайсері Bambu Studio без жодних помилок геометрії: 79 920 трикутників, 878 шарів, час друку 3 години 45 хвилин." },
+      { title: "Верифікація тиску та 3D-друк", text: "Тут наведено графік зниження тиску по всіх зонах та фото реально надрукованих дослідних зразків." },
+      { title: "Демонстрація вебзастосунку", text: "На слайді показано головний екран вебзастосунку 3D Adapt Neiro Limb Studio." },
+      { title: "Автентифікація, орієнтири, ректифікація", text: "Тут представлено вхід у систему, вибір анатомічних орієнтирів і поперечні зрізи ректифікації." },
+      { title: "Сітка, 3D-розбір, режими", text: "Застосунок підтримує перегляд контрольної сітки, 3D-розбір модулів і зміну матеріалів відображення." },
+      { title: "Таблиця ML-зон, експорт, хвати", text: "Окремі панелі відображають таблицю 16 зон тиску, перевірку 6 хватів і експорт файлів." },
+      {
+        title: "ВІДЕО роботи програми",
+        bullets: [
+          "Проходимо авторизацію як протезист, заходимо в реєстр пацієнтів, вмикаємо світлу тему й відкриваємо 3D-скан кукси.",
+          "Оглядаємо анатомічні орієнтири — кожну кісткову точку, і переходимо до внутрішньої м’якої чаші з TPU, поверх якої формується зовнішній силовий каркас.",
+          "На етапі ректифікації перевіряємо поперечний зріз і прилягання чаші, а також переглядаємо модель у різних матеріалах.",
+          "Далі працює метод B-сплайнової генерації: вмикаємо контрольну сітку й регулюємо базову товщину стінки, потовщення над кістками та радіус згладжування.",
+          "Переходимо в модуль машинного навчання ResNet-LSTM: спершу бачимо перевантаження понад 60 кПа, запускаємо оптимізацію — і по всіх 16 зонах тиск знижується до 56,7 кПа, тобто входить у безпечну норму.",
+          "Перевіряємо всі шість хватів біонічної кисті — пальці рухаються без перетинів і долоня точно стикується з гільзою.",
+          "Експортуємо готовий STL-файл, відкриваємо його в Bambu Studio, нарізаємо на шари — час друку 3 години 45 хвилин, рух сопла і розріз показують, що геометрія повністю коректна."
+        ]
+      },
+      { title: "Економічна ефективність", text: "Економічне обґрунтування підтвердило високу доцільність комерціалізації проєкту. Тривалість розробки — 60 робочих днів, оцінка комерційного потенціалу — 44 бали, а чистий дисконтований дохід за 3 роки складає 645 тисяч гривень. При внутрішній нормі дохідності 116,5 % початкові інвестиції окупаються всього за 0,86 року, тобто менш ніж за рік." },
+      { title: "Апробація і публікації", text: "Результати апробовано на конференціях, опубліковано у п’яти наукових працях, захищено свідоцтвом про реєстрацію авторського права на комп’ютерну програму, відзначено III місцем на міжнародному конкурсі Black Sea Science 2024 та дипломом фіналіста акселератора Melville Sikorsky Challenge Accelerator." },
+      { title: "Висновки", text: "Усі вісім поставлених задач дослідження виконано повністю, що підсумовано у висновках на слайді." },
+      { title: "Дякую за увагу!", text: "Дякую за увагу! Готова відповісти на ваші запитання." }
+    ];
+
+    let currentSlide = 1;
+    let autoSync = true;
+    let fontSize = parseInt(localStorage.getItem("tp_font") || "26", 10);
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+
+    const slideBadge = document.getElementById("slideBadge");
+    const slideTitle = document.getElementById("slideTitle");
+    const scriptArea = document.getElementById("scriptArea");
+    const nextHint = document.getElementById("nextHint");
+    const syncDot = document.getElementById("syncDot");
+    const autoBtn = document.getElementById("autoBtn");
+    const timerBtn = document.getElementById("timerBtn");
+
+    function renderSlide(num) {
+      const clamped = Math.max(1, Math.min(SLIDES.length, num));
+      const changed = clamped !== currentSlide;
+      currentSlide = clamped;
+      const s = SLIDES[currentSlide - 1];
+      slideBadge.textContent = `Слайд ${currentSlide} / ${SLIDES.length}`;
+      slideTitle.textContent = s.title;
+
+      if (s.bullets) {
+        scriptArea.innerHTML = "<ul>" + s.bullets.map(b => `<li>${b}</li>`).join("") + "</ul>";
+      } else {
+        scriptArea.innerHTML = `<p>${s.text}</p>`;
+      }
+      if (changed) scriptArea.scrollTop = 0;
+
+      if (currentSlide < SLIDES.length) {
+        nextHint.textContent = `Далі (${currentSlide + 1}): ${SLIDES[currentSlide].title}`;
+      } else {
+        nextHint.textContent = "Фінальний слайд";
+      }
+    }
+
+    document.getElementById("prevBtn").onclick = () => manualSetSlide(currentSlide - 1);
+    document.getElementById("nextBtn").onclick = () => manualSetSlide(currentSlide + 1);
+
+    function manualSetSlide(n) {
+      const clamped = Math.max(1, Math.min(SLIDES.length, n));
+      renderSlide(clamped);
+      fetch(`/api/set?slide=${clamped}`, { cache: "no-store" }).catch(() => {});
+    }
+
+    autoBtn.onclick = () => {
+      autoSync = !autoSync;
+      autoBtn.classList.toggle("active", autoSync);
+    };
+
+    document.getElementById("fontMinus").onclick = () => {
+      fontSize = Math.max(16, fontSize - 2);
+      document.documentElement.style.setProperty("--font-size", fontSize + "px");
+      localStorage.setItem("tp_font", fontSize);
+    };
+    document.getElementById("fontPlus").onclick = () => {
+      fontSize = Math.min(44, fontSize + 2);
+      document.documentElement.style.setProperty("--font-size", fontSize + "px");
+      localStorage.setItem("tp_font", fontSize);
+    };
+    document.getElementById("themeBtn").onclick = () => {
+      document.body.classList.toggle("light");
+    };
+
+    // Swipe support on phone
+    let touchStartX = 0;
+    scriptArea.addEventListener("touchstart", e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+    scriptArea.addEventListener("touchend", e => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(dx) > 65) {
+        if (dx < 0) manualSetSlide(currentSlide + 1);
+        else manualSetSlide(currentSlide - 1);
+      }
+    }, { passive: true });
+
+    // 7-minute timer (click = start/pause, double-click = reset)
+    let seconds = 0;
+    let timerId = null;
+    function updateTimerUI() {
+      const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const s = String(seconds % 60).padStart(2, "0");
+      timerBtn.textContent = `${m}:${s}`;
+      timerBtn.classList.toggle("warn", seconds >= 360 && seconds < 405);
+      timerBtn.classList.toggle("danger", seconds >= 405);
+    }
+    timerBtn.onclick = () => {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      } else {
+        timerId = setInterval(() => { seconds++; updateTimerUI(); }, 1000);
+      }
+    };
+    timerBtn.ondblclick = () => {
+      clearInterval(timerId);
+      timerId = null;
+      seconds = 0;
+      updateTimerUI();
+    };
+
+    // Poll server slide every 250ms (PowerPoint COM or PC arrow keys)
+    async function poll() {
+      try {
+        const res = await fetch("/api/slide", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          syncDot.className = "sync-dot" + (data.mode === "slideshow" ? " live" : " edit");
+          if (autoSync && data.slide && data.slide !== currentSlide) {
+            renderSlide(data.slide);
+          }
+        }
+      } catch (_) {
+        syncDot.className = "sync-dot";
+      }
+    }
+
+    renderSlide(1);
+    setInterval(poll, 250);
+  </script>
+</body>
+</html>
